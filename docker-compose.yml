@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: rankflow
       POSTGRES_USER: rankflow
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rankflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env da raiz}
     ports: ["5432:5432"]
     volumes: ["rankflow-postgres:/var/lib/postgresql/data"]
     healthcheck:
@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
     env_file: ./backend/.env
     environment:
-      DATABASE_URL: postgresql+psycopg://rankflow:${POSTGRES_PASSWORD:-rankflow}@db:5432/rankflow
+      DATABASE_URL: postgresql+psycopg://rankflow:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env da raiz}@db:5432/rankflow
     ports: ["8000:8000"]
     volumes:
       - rankflow-media:/app/uploads
