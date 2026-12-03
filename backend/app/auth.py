@@ -1,5 +1,4 @@
 import hashlib
-import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
@@ -13,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core import settings
 from app.database import get_db
 from app.models import User, LoginTicket
+from app.security import hash_password, verify_password
 
 cfg = settings()
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
@@ -26,28 +26,6 @@ if cfg.codeforces_client_id and cfg.codeforces_client_secret:
         client_secret=cfg.codeforces_client_secret,
         client_kwargs={"scope": "openid"},
     )
-
-
-def _hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
-    return "scrypt$" + salt.hex() + "$" + digest.hex()
-
-
-def _verify_password(password: str, encoded: str | None) -> bool:
-    if not encoded:
-        return False
-    try:
-        algorithm, salt_hex, digest_hex = encoded.split("$", 2)
-        if algorithm != "scrypt":
-            return False
-        digest = hashlib.scrypt(
-            password.encode("utf-8"), salt=bytes.fromhex(salt_hex),
-            n=2**14, r=8, p=1,
-        )
-        return hmac.compare_digest(digest.hex(), digest_hex)
-    except (ValueError, TypeError):
-        return False
 
 
 def _user_payload(user: User):
@@ -85,7 +63,7 @@ def register(payload: dict, db: Session = Depends(get_db)):
         raise HTTPException(422, "A senha precisa ter pelo menos 8 caracteres.")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(409, "Este e-mail já está cadastrado.")
-    user = User(display_name=name, email=email, password_hash=_hash_password(password))
+    user = User(display_name=name, email=email, password_hash=hash_password(password))
     db.add(user)
     try:
         db.commit()
@@ -101,7 +79,7 @@ def email_login(payload: dict, db: Session = Depends(get_db)):
     email = str(payload.get("email", "")).strip().lower()
     password = str(payload.get("password", ""))
     user = db.query(User).filter(User.email == email).first()
-    if not user or not _verify_password(password, user.password_hash):
+    if not user or not verify_password(password, user.password_hash):
         raise HTTPException(401, "E-mail ou senha inválidos.")
     return _issue_token(user)
 
