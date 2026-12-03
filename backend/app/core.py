@@ -1,8 +1,13 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.security import validate_production_settings
+
+
 class Settings(BaseSettings):
     app_env: str = "development"
-    database_url: str = "postgresql+psycopg://rankflow:rankflow@localhost:5432/rankflow"
+    database_url: str
     jwt_secret: str
     jwt_expire_minutes: int = 10080
     session_secret: str
@@ -14,8 +19,26 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:8081"
     public_api_url: str = ""
     upload_dir: str = "/app/uploads"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     @property
-    def origins(self): return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
+    def origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
 @lru_cache
-def settings(): return Settings()
+def settings() -> Settings:
+    config = Settings()
+    validate_production_settings(
+        app_env=config.app_env,
+        jwt_secret=config.jwt_secret,
+        session_secret=config.session_secret,
+        database_url=config.database_url,
+        public_api_url=config.public_api_url,
+        cors_origins=config.cors_origins,
+        codeforces_client_id=config.codeforces_client_id,
+        codeforces_client_secret=config.codeforces_client_secret,
+        codeforces_callback_url=config.codeforces_callback_url,
+    )
+    return config
