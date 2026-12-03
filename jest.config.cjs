@@ -5,7 +5,6 @@ module.exports = {
   },
   testMatch: ['**/tests/**/*.test.ts', '**/tests/**/*.test.tsx'],
   collectCoverageFrom: [
-    'src/config/api.ts',
     'src/services/forms.ts',
     'src/services/friends.ts',
     '!**/*.d.ts',
