@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+import { API_BASE_URL } from '../config/api';
 const TOKEN_KEY = '@rankflow:access-token:v1';
 
 export type AuthUser = {
