@@ -3,7 +3,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { getStoredToken } from './auth';
 
-const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/+$/, '');
+import { API_BASE_URL } from '../config/api';
 const FCM_TOKEN_KEY = '@rankflow:fcm-token:v1';
 
 async function saveTokenOnBackend(token: string): Promise<void> {
