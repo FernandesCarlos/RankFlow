@@ -14,7 +14,7 @@
     "test:unit": "jest --runInBand --coverage",
     "lint": "npm run typecheck && npm run lint:python",
     "lint:python": "ruff check backend/app/security.py backend/tests",
-    "test:backend": "python -m unittest discover -s backend/tests -v"
+    "test:backend": "python -m unittest discover -s backend/tests -t backend -v"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
