@@ -89,15 +89,43 @@ As telas Início, Estatísticas, Amigos e Placar usam esses dados. O número de 
 
 Na tela Amigos, o usuário cadastra handles manualmente. A lista fica persistida localmente via AsyncStorage. O ranking é ordenado por rating decrescente e, em caso de empate, por problemas resolvidos. O placar de treinos RankFlow permanece separado.
 
-## Testes
+## Qualidade e testes — Etapa 08
 
-Execute na raiz do projeto:
+### Aplicativo mobile
+
+Na raiz do projeto:
 
 ```bash
+npm install
 npm test
+npm run lint
 ```
 
-O comando verifica os tipos TypeScript e executa a suíte Jest em `tests/`. Os testes iniciais cobrem as validações de e-mail, perfil e cadastro.
+- `npm test`: verifica TypeScript e executa Jest com relatório de cobertura.
+- O Jest exige pelo menos 70% em branches, funções, linhas e statements para os módulos determinísticos `forms.ts` e `friends.ts`.
+- `npm run lint`: executa a análise estática TypeScript e Ruff no módulo de segurança do backend e seus testes.
+
+O relatório HTML de cobertura é gerado em `coverage/lcov-report/index.html`.
+
+### Backend
+
+```bash
+python -m pip install -r backend/requirements-dev.txt
+npm run test:backend
+npm run lint:python
+```
+
+Os testes de unidade do backend cobrem hashing de senha e validações de configuração de produção.
+
+A configuração de produção rejeita segredos JWT/sessão curtos, URL pública sem HTTPS, CORS com origem curinga/não HTTPS e credenciais padrão de banco. Em desenvolvimento local, HTTP para localhost continua permitido.
+
+### Configuração segura
+
+- Copie `.env.example` para `.env` na raiz e configure `POSTGRES_PASSWORD`.
+- Copie `backend/.env.example` para `backend/.env` e defina segredos JWT/sessão aleatórios com pelo menos 32 caracteres.
+- Para builds de produção, configure `EXPO_PUBLIC_API_URL` com HTTPS.
+- Nunca versione `.env`, chaves Firebase ou arquivos de conta de serviço.
+- JWT e token FCM ficam no Expo SecureStore; dados não sensíveis permanecem no AsyncStorage.
 
 ## Documentação
 
@@ -106,6 +134,7 @@ O comando verifica os tipos TypeScript e executa a suíte Jest em `tests/`. Os t
 - [Etapa 04 — Persistência local](docs/etapa-04.md)
 - [Etapa 06 — Integração com API externa](docs/etapa-06.md)
 - [Etapa 07 — Estado global e recursos nativos](docs/etapa-07.md)
+- [Etapa 08 — Segurança, testes e qualidade](docs/etapa-08.md)
 
 ## Estado atual
 
