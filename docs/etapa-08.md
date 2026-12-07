@@ -8,8 +8,8 @@ Fortalecer a segurança e a confiabilidade do RankFlow, mantendo a arquitetura R
 
 | Informação | Local de uso | Proteção |
 |---|---|---|
-| JWT de sessão | Aplicativo mobile | Expo SecureStore (Keychain/Keystore); removido no logout |
-| Token FCM do dispositivo | Aplicativo mobile | Expo SecureStore; enviado apenas ao backend autenticado |
+| JWT de sessão | Builds nativos Android/iOS | Expo SecureStore (Keychain/Keystore); removido no logout |
+| Token FCM do dispositivo | Builds nativos Android/iOS | Expo SecureStore; enviado apenas ao backend autenticado |
 | Senha da conta | Backend | Nunca persistida em texto puro; hash scrypt com salt aleatório e comparação em tempo constante |
 | JWT_SECRET e SESSION_SECRET | Backend | Variáveis de ambiente; produção exige pelo menos 32 caracteres |
 | Senha PostgreSQL | Docker Compose | Variável POSTGRES_PASSWORD, sem senha padrão embutida no Compose |
@@ -37,8 +37,9 @@ HTTP local é uma exceção de desenvolvimento, não uma configuração de produ
 
 ## 3. Tokens e credenciais
 
-- JWT de autenticação: armazenado no Expo SecureStore, com acessibilidade WHEN_UNLOCKED_THIS_DEVICE_ONLY.
-- Token FCM: armazenado no Expo SecureStore e sincronizado com backend usando JWT.
+- JWT de autenticação em builds nativos: armazenado no Expo SecureStore, com acessibilidade WHEN_UNLOCKED_THIS_DEVICE_ONLY.
+- JWT no Expo Go/Web: AsyncStorage é usado somente como alternativa temporária para desenvolvimento e testes; não oferece a mesma proteção do Keychain/Keystore.
+- Token FCM: armazenado no Expo SecureStore e sincronizado com backend usando JWT; o fluxo requer Development Build Android/iOS.
 - Tokens FCM não são impressos em logs.
 - Senhas são transformadas por scrypt com salt aleatório e verificadas usando hmac.compare_digest.
 - Chaves privadas Firebase ficam exclusivamente no backend; não são empacotadas no aplicativo.
