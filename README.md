@@ -23,7 +23,7 @@ Aplicativo mobile para programação competitiva, desenvolvido com React Native,
 - Banco de dados: PostgreSQL 16.
 - Serviço externo: API pública do Codeforces.
 - Estado não sensível: AsyncStorage e React Context API.
-- Token JWT: Expo SecureStore (Keychain/Keystore).
+- Token JWT: Expo SecureStore (Keychain/Keystore) em builds nativos; AsyncStorage apenas para desenvolvimento no Expo Go/Web.
 - Recursos nativos: Expo Image Picker, React Native Firebase Messaging, React Native Share, Expo Sharing e View Shot.
 - Docker Compose para execução local.
 
@@ -163,7 +163,7 @@ A configuração de produção rejeita segredos JWT/sessão curtos, URL pública
 - Copie `backend/.env.example` para `backend/.env` e defina segredos JWT/sessão aleatórios com pelo menos 32 caracteres.
 - Para builds de produção, configure `EXPO_PUBLIC_API_URL` com HTTPS.
 - Nunca versione `.env`, chaves Firebase ou arquivos de conta de serviço.
-- JWT e token FCM ficam no Expo SecureStore; dados não sensíveis permanecem no AsyncStorage.
+- JWT: SecureStore em builds nativos; no Expo Go/Web de desenvolvimento, AsyncStorage como alternativa temporária. Token FCM: SecureStore em builds nativos. Dados não sensíveis permanecem no AsyncStorage.
 
 ## Documentação
 
