@@ -1,17 +1,23 @@
 import { Stack, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
-import { getMessaging } from '@react-native-firebase/messaging';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '../state/AppContext';
-import { listenForPushTokenRefresh, registerPushNotifications } from '../services/pushNotifications';
+import { isPushNotificationsAvailable, listenForPushTokenRefresh, registerPushNotifications } from '../services/pushNotifications';
 
 function Navigation() {
   const { authenticated, notifications, setNotifications, setNotice } = useApp();
   const pushAllowed = notifications.allowed;
 
   useEffect(() => {
+    if (!isPushNotificationsAvailable()) {
+      if (pushAllowed) {
+        setNotifications((current) => ({ ...current, allowed: false }));
+      }
+      return;
+    }
     if (!authenticated || !pushAllowed) return;
+
     let active = true;
     const unsubscribeTokenRefresh = listenForPushTokenRefresh();
 
@@ -31,20 +37,34 @@ function Navigation() {
   }, [authenticated, pushAllowed, setNotifications, setNotice]);
 
   useEffect(() => {
-    const messagingInstance = getMessaging();
-    const unsubscribeForeground = messagingInstance.onMessage(async (message) => {
-      const title = message.notification?.title ?? 'RankFlow';
-      const body = message.notification?.body ?? 'Você recebeu uma nova notificação.';
-      Alert.alert(title, body);
+    if (!isPushNotificationsAvailable()) return;
+
+    let active = true;
+    let unsubscribeForeground = () => {};
+    let unsubscribeOpened = () => {};
+
+    void (async () => {
+      const messagingModule = await import('@react-native-firebase/messaging');
+      if (!active) return;
+
+      const messagingInstance = messagingModule.getMessaging();
+      unsubscribeForeground = messagingInstance.onMessage(async (message) => {
+        const title = message.notification?.title ?? 'RankFlow';
+        const body = message.notification?.body ?? 'Você recebeu uma nova notificação.';
+        Alert.alert(title, body);
+      });
+      unsubscribeOpened = messagingInstance.onNotificationOpenedApp(() => {
+        if (authenticated) router.push('/(tabs)/treino');
+      });
+      messagingInstance.getInitialNotification().then((message) => {
+        if (message && authenticated) router.push('/(tabs)/treino');
+      }).catch(() => undefined);
+    })().catch((error) => {
+      console.warn('Não foi possível inicializar os listeners do Firebase Messaging:', error);
     });
-    const unsubscribeOpened = messagingInstance.onNotificationOpenedApp(() => {
-      if (authenticated) router.push('/(tabs)/treino');
-    });
-    messagingInstance.getInitialNotification().then((message) => {
-      if (message && authenticated) router.push('/(tabs)/treino');
-    }).catch(() => undefined);
 
     return () => {
+      active = false;
       unsubscribeForeground();
       unsubscribeOpened();
     };
