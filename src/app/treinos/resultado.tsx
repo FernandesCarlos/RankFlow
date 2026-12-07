@@ -145,18 +145,17 @@ export default function ResultadoScreen() {
     if (!myRanking || !shareCardRef.current) return;
     setSharingResult(true);
     try {
-      let captureRef: typeof import('react-native-view-shot').captureRef;
+      let imageUri: string;
       try {
-        ({ captureRef } = await import('react-native-view-shot'));
+        const { captureRef } = await import('react-native-view-shot');
+        imageUri = await captureRef(shareCardRef, {
+          format: 'png',
+          quality: 0.95,
+          result: 'tmpfile',
+        });
       } catch {
         throw new Error('Compartilhar o card como imagem exige um Development Build Android/iOS. No Expo Go, use o compartilhamento como texto e link.');
       }
-
-      const imageUri = await captureRef(shareCardRef, {
-        format: 'png',
-        quality: 0.95,
-        result: 'tmpfile',
-      });
       if (!(await Sharing.isAvailableAsync())) {
         throw new Error('O compartilhamento de imagens não está disponível neste dispositivo.');
       }
