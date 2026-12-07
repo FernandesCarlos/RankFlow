@@ -1,8 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 import { API_BASE_URL } from '../config/api';
-const TOKEN_KEY = '@rankflow:access-token:v1';
+const TOKEN_KEY = 'rankflow.access-token.v1';
+const LEGACY_TOKEN_KEY = '@rankflow:access-token:v1';
+
+function usesAsyncStorageForToken(): boolean {
+  return Platform.OS === 'web' ||
+    Constants.appOwnership === 'expo' ||
+    String(Constants.executionEnvironment ?? '') === 'storeClient';
+}
+
+async function saveStoredToken(token: string): Promise<void> {
+  if (usesAsyncStorageForToken()) {
+    await AsyncStorage.setItem(TOKEN_KEY, token);
+    return;
+  }
+
+  await SecureStore.setItemAsync(TOKEN_KEY, token, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+}
 
 export type AuthUser = {
   id: string;
@@ -36,9 +56,7 @@ async function authRequest(path: string, body: Record<string, string>): Promise<
     throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'Não foi possível autenticar.');
   }
   const result = payload as AuthResponse;
-  await SecureStore.setItemAsync(TOKEN_KEY, result.access_token, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  });
+  await saveStoredToken(result.access_token);
   return result;
 }
 
@@ -50,25 +68,44 @@ export function loginAccount(input: { email: string; password: string }) {
   return authRequest('/api/auth/login', input);
 }
 
-export async function getStoredToken() {
+export async function getStoredToken(): Promise<string | null> {
+  if (usesAsyncStorageForToken()) {
+    const storedToken = await AsyncStorage.getItem(TOKEN_KEY);
+    if (storedToken) return storedToken;
+
+    const legacyToken = await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+    if (legacyToken) {
+      await AsyncStorage.setItem(TOKEN_KEY, legacyToken);
+      await AsyncStorage.removeItem(LEGACY_TOKEN_KEY);
+      return legacyToken;
+    }
+    return null;
+  }
+
   const secureToken = await SecureStore.getItemAsync(TOKEN_KEY);
   if (secureToken) return secureToken;
 
-  // Migra tokens de versões antigas que eram salvos em texto simples.
-  const legacyToken = await AsyncStorage.getItem(TOKEN_KEY);
-  if (legacyToken) {
-    await SecureStore.setItemAsync(TOKEN_KEY, legacyToken, {
+  // Migra tokens gravados no AsyncStorage por versões anteriores ou pelo Expo Go.
+  const asyncToken =
+    await AsyncStorage.getItem(TOKEN_KEY) ??
+    await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+
+  if (asyncToken) {
+    await SecureStore.setItemAsync(TOKEN_KEY, asyncToken, {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
-    await AsyncStorage.removeItem(TOKEN_KEY);
-    return legacyToken;
+    await AsyncStorage.multiRemove([TOKEN_KEY, LEGACY_TOKEN_KEY]);
+    return asyncToken;
   }
+
   return null;
 }
 
-export async function clearAuthToken() {
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
-  await AsyncStorage.removeItem(TOKEN_KEY);
+export async function clearAuthToken(): Promise<void> {
+  if (!usesAsyncStorageForToken()) {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+  }
+  await AsyncStorage.multiRemove([TOKEN_KEY, LEGACY_TOKEN_KEY]);
 }
 
 export async function getCurrentUser(token: string): Promise<AuthUser> {
