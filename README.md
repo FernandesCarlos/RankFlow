@@ -72,6 +72,44 @@ RankFlow/
    ```
    Para desenvolvimento sem FCM, o Expo pode ser iniciado com `npx expo start`.
 
+## Builds Android com EAS
+
+O projeto possui perfis EAS para desenvolvimento, teste interno e produção. O identificador Android é `com.rankflow.app`.
+
+1. Instale o EAS CLI e entre na sua conta Expo:
+   ```bash
+   npm install --global eas-cli
+   eas login
+   ```
+2. Na primeira configuração, vincule o repositório a um projeto da sua conta Expo:
+   ```bash
+   eas init
+   ```
+   Se o projeto RankFlow já existir no Expo, escolha vinculá-lo; caso contrário, crie um projeto novo. O comando grava `extra.eas.projectId` no `app.json`.
+3. Com o arquivo Firebase Android disponível localmente como `google-services.json`, envie-o ao ambiente EAS como variável do tipo arquivo (não o versione no Git):
+   ```bash
+   eas env:set --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment development --environment preview --environment production --visibility secret
+   ```
+   O arquivo precisa corresponder ao aplicativo Android `com.rankflow.app`.
+4. Para builds de teste e produção, cadastre a URL HTTPS pública do backend:
+   ```bash
+   eas env:set --name EXPO_PUBLIC_API_URL --value https://SEU_BACKEND --environment preview --environment production --visibility plaintext
+   ```
+   Substitua `https://SEU_BACKEND` pela URL real da API. Não use `localhost` em builds instaladas em outros dispositivos. No perfil de desenvolvimento, configure a URL local acessível pelo celular no `.env`.
+5. Gere a build desejada:
+   ```bash
+   # Development Client (.apk para desenvolvimento com Metro)
+   eas build --platform android --profile development
+
+   # Preview (.apk instalável para testes)
+   eas build --platform android --profile preview
+
+   # Produção (.aab para Google Play)
+   eas build --platform android --profile production
+   ```
+
+O arquivo `app.config.js` lê `GOOGLE_SERVICES_JSON` no EAS e mantém o caminho local como fallback. Para iOS, disponibilize também o `GoogleService-Info.plist` como variável de arquivo `GOOGLE_SERVICES_PLIST` antes de gerar a build iOS. Os arquivos Firebase, chaves e variáveis locais permanecem fora do Git.
+
 ## Integração Codeforces
 
 O aplicativo chama o backend RankFlow por HTTP. O backend consulta a base `https://codeforces.com/api` usando os métodos públicos:
