@@ -13,7 +13,7 @@ O projeto utiliza **React Context API** com o hook próprio `useApp`, implementa
 A persistência é separada conforme a sensibilidade dos dados:
 
 - **AsyncStorage:** preferências não sensíveis e dados de interface/treino que precisam permanecer disponíveis entre telas e reinicializações.
-- **Expo SecureStore:** token JWT de autenticação, armazenado nas APIs seguras do sistema operacional (Keychain no iOS e Keystore no Android). Na primeira execução da versão nova, um token legado encontrado no AsyncStorage é migrado para o SecureStore e removido do armazenamento antigo.
+- **Expo SecureStore:** token JWT de autenticação em builds nativos, armazenado nas APIs seguras do sistema operacional (Keychain no iOS e Keystore no Android). No Expo Go e na Web, usados somente para desenvolvimento/testes de interface, o token usa AsyncStorage como alternativa; ao migrar para um build nativo, o token é transferido para o SecureStore e removido do AsyncStorage.
 
 ### Estados globais identificados
 
@@ -109,7 +109,7 @@ Fluxo:
 
 ## 3. Segurança e privacidade
 
-- O JWT é guardado com Expo SecureStore, não no AsyncStorage.
+- Em builds nativos, o JWT é guardado com Expo SecureStore. Expo Go/Web usam AsyncStorage somente como alternativa de desenvolvimento; não use esses ambientes como referência de segurança para produção.
 - A API valida JWT nos endpoints de alteração de avatar, privacidade e registro/remoção de tokens FCM.
 - Um usuário só pode substituir o próprio avatar: a identidade vem do token validado, não de um ID recebido no corpo da requisição.
 - O endpoint público não expõe e-mail, senha ou token; apenas nome, handle, rating e avatar de perfis públicos.
@@ -139,7 +139,7 @@ O Docker Compose mantém os uploads no volume `rankflow-media` e monta a pasta `
 
 ### 4.2 Firebase e build nativo
 
-O FCM via React Native Firebase usa módulos nativos; **não funciona no Expo Go**. É necessário um development build.
+O FCM via React Native Firebase usa módulos nativos; **não funciona no Expo Go nem na Web**. É necessário um Development Build. As telas e fluxos não dependentes do FCM podem ser testados no Expo Go.
 
 1. Crie um projeto no Firebase e cadastre os aplicativos Android e iOS com os identificadores correspondentes ao app Expo.
 2. Baixe `google-services.json` para a raiz do projeto e `GoogleService-Info.plist` para a raiz do projeto.
