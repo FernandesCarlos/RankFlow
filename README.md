@@ -70,7 +70,7 @@ RankFlow/
    npx expo run:android
    npx expo start --dev-client
    ```
-   Para desenvolvimento sem FCM, o Expo pode ser iniciado com `npx expo start`.
+   Para testar telas e fluxos compatíveis no Expo Go, inicie explicitamente com `npx expo start --go --clear`. O Expo Go usa AsyncStorage para o JWT apenas durante desenvolvimento; o FCM e o compartilhamento de card PNG exigem Development Build.
 
 ## Builds Android com EAS
 
