@@ -10,7 +10,7 @@ import {
   Screen,
 } from '../../components/ui';
 import { colors } from '../../theme/colors';
-import { unregisterPushNotifications } from '../../services/pushNotifications';
+import { isPushNotificationsAvailable, unregisterPushNotifications } from '../../services/pushNotifications';
 
 export default function NotificacoesScreen() {
   const { notifications, setNotifications, setNotice } = useApp();
@@ -18,6 +18,14 @@ export default function NotificacoesScreen() {
   const update = async (key: keyof typeof notifications, value: boolean) => {
     if (key === 'allowed') {
       if (value) {
+        if (!isPushNotificationsAvailable()) {
+          setNotifications(current => ({ ...current, allowed: false }));
+          setNotice({
+            message: 'Notificações push exigem um Development Build Android/iOS. No Expo Go e na Web, essa função fica indisponível.',
+            tone: 'info',
+          });
+          return;
+        }
         setNotifications(current => ({ ...current, allowed: true }));
         return;
       }
