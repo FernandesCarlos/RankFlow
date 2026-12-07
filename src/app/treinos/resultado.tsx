@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, Share, Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
-import { captureRef } from 'react-native-view-shot';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   Card, Header, InfoBox, OutlineButton, PrimaryButton, Screen, SectionTitle,
@@ -146,6 +145,13 @@ export default function ResultadoScreen() {
     if (!myRanking || !shareCardRef.current) return;
     setSharingResult(true);
     try {
+      let captureRef: typeof import('react-native-view-shot').captureRef;
+      try {
+        ({ captureRef } = await import('react-native-view-shot'));
+      } catch {
+        throw new Error('Compartilhar o card como imagem exige um Development Build Android/iOS. No Expo Go, use o compartilhamento como texto e link.');
+      }
+
       const imageUri = await captureRef(shareCardRef, {
         format: 'png',
         quality: 0.95,
