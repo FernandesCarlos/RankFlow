@@ -7,9 +7,7 @@ import { API_BASE_URL } from '../config/api';
 const FCM_TOKEN_KEY = 'rankflow.fcm-token.v1';
 
 export function isPushNotificationsAvailable(): boolean {
-  const isExpoGo =
-    Constants.appOwnership === 'expo' ||
-    String(Constants.executionEnvironment ?? '') === 'storeClient';
+  const isExpoGo = Constants.expoGoConfig != null || Constants.appOwnership === 'expo';
 
   return Platform.OS !== 'web' && !isExpoGo;
 }
