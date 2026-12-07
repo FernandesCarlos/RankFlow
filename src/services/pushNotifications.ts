@@ -1,10 +1,30 @@
-import { AuthorizationStatus, getMessaging } from '@react-native-firebase/messaging';
 import { PermissionsAndroid, Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { getStoredToken } from './auth';
-
 import { API_BASE_URL } from '../config/api';
-const FCM_TOKEN_KEY = '@rankflow:fcm-token:v1';
+
+const FCM_TOKEN_KEY = 'rankflow.fcm-token.v1';
+
+export function isPushNotificationsAvailable(): boolean {
+  const isExpoGo =
+    Constants.appOwnership === 'expo' ||
+    String(Constants.executionEnvironment ?? '') === 'storeClient';
+
+  return Platform.OS !== 'web' && !isExpoGo;
+}
+
+async function loadFirebaseMessaging() {
+  if (!isPushNotificationsAvailable()) return null;
+
+  try {
+    return await import('@react-native-firebase/messaging');
+  } catch {
+    throw new Error(
+      'O Firebase Messaging não está disponível neste aplicativo. Use um Development Build Android/iOS.'
+    );
+  }
+}
 
 async function saveTokenOnBackend(token: string): Promise<void> {
   const authToken = await getStoredToken();
@@ -28,8 +48,11 @@ async function saveTokenOnBackend(token: string): Promise<void> {
   });
 }
 
-async function requestNotificationPermission(): Promise<void> {
-  const messagingInstance = getMessaging();
+async function requestNotificationPermission(
+  messagingModule: NonNullable<Awaited<ReturnType<typeof loadFirebaseMessaging>>>
+): Promise<void> {
+  const messagingInstance = messagingModule.getMessaging();
+
   if (Platform.OS === 'android') {
     if (Number(Platform.Version) >= 33) {
       const permission = await PermissionsAndroid.request(
@@ -58,35 +81,58 @@ async function requestNotificationPermission(): Promise<void> {
 
   const authorization = await messagingInstance.requestPermission();
   const enabled =
-    authorization === AuthorizationStatus.AUTHORIZED ||
-    authorization === AuthorizationStatus.PROVISIONAL;
+    authorization === messagingModule.AuthorizationStatus.AUTHORIZED ||
+    authorization === messagingModule.AuthorizationStatus.PROVISIONAL;
   if (!enabled) {
     throw new Error('Permissão de notificações negada. Você pode habilitá-la nos Ajustes do dispositivo.');
   }
 }
 
 export async function registerPushNotifications(): Promise<void> {
-  await requestNotificationPermission();
+  const messagingModule = await loadFirebaseMessaging();
+  if (!messagingModule) {
+    throw new Error('Notificações push exigem um Development Build Android/iOS. Elas não funcionam no Expo Go ou na Web.');
+  }
 
-  const token = await getMessaging().getToken();
+  await requestNotificationPermission(messagingModule);
+
+  const token = await messagingModule.getMessaging().getToken();
   if (!token) throw new Error('O Firebase não forneceu um token para este dispositivo.');
   await saveTokenOnBackend(token);
 }
 
 export function listenForPushTokenRefresh(): () => void {
-  return getMessaging().onTokenRefresh((token: string) => {
-    saveTokenOnBackend(token).catch((error) => {
-      console.warn('Não foi possível atualizar o token FCM no backend:', error);
+  let active = true;
+  let unsubscribe = () => {};
+
+  void loadFirebaseMessaging()
+    .then((messagingModule) => {
+      if (!active || !messagingModule) return;
+
+      unsubscribe = messagingModule.getMessaging().onTokenRefresh((token: string) => {
+        saveTokenOnBackend(token).catch((error) => {
+          console.warn('Não foi possível atualizar o token FCM no backend:', error);
+        });
+      });
+    })
+    .catch((error) => {
+      console.warn('Não foi possível iniciar o listener de atualização do token FCM:', error);
     });
-  });
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
 }
 
 export async function unregisterPushNotifications(): Promise<void> {
+  const messagingModule = await loadFirebaseMessaging();
+  if (!messagingModule) return;
+
   const authToken = await getStoredToken();
-  const messagingInstance = getMessaging();
+  const messagingInstance = messagingModule.getMessaging();
   let fcmToken = await SecureStore.getItemAsync(FCM_TOKEN_KEY);
 
-  // Recupera o token caso a instalação tenha sido registrada antes da persistência segura.
   if (!fcmToken) {
     try {
       fcmToken = await messagingInstance.getToken();
