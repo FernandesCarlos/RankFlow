@@ -8,9 +8,8 @@ const TOKEN_KEY = 'rankflow.access-token.v1';
 const LEGACY_TOKEN_KEY = '@rankflow:access-token:v1';
 
 function usesAsyncStorageForToken(): boolean {
-  return Platform.OS === 'web' ||
-    Constants.appOwnership === 'expo' ||
-    String(Constants.executionEnvironment ?? '') === 'storeClient';
+  const isExpoGo = Constants.expoGoConfig != null || Constants.appOwnership === 'expo';
+  return Platform.OS === 'web' || isExpoGo;
 }
 
 async function saveStoredToken(token: string): Promise<void> {
